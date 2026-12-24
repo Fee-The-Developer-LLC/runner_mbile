@@ -31,7 +31,7 @@ npm run dev
 ## Accounts
 Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session on every account request, and D1 rows are always read by the signed-in user ID. Put `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`. Live keys only work on runnermobilex.com; use the Clerk app's development keys on localhost.
 
-`/admin` opens only for the Clerk user ID in `STAFF_USER_ID`; everyone else gets a 404. Buyers see a quote only after "Approve and send". Sent versions are kept and cannot be edited.
+`/admin` opens only for the Clerk user ID in `STAFF_USER_ID`; everyone else gets a 404. Buyers see a quote only after "Approve and send". Sent versions are kept and cannot be edited. A quote expires `quotes.validHours` after it is sent (48); after that the buyer no longer sees the price.
 
 ## Email
 `src/email.js` sends through Cloudflare Email Service (`EMAIL` binding). New quote and buyback requests alert `email.alertsTo` in `site.config.json`. Sending a quote emails the buyer a sign-in link with no price in it. A failed email never blocks a request or quote; it is logged as `email_failed`. `npm run dev` only simulates sending.

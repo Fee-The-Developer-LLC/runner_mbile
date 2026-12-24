@@ -42,10 +42,11 @@ test("unconfirmed claims stay off the site", async () => {
 test("approved claims and terms appear once switched on", () => {
   const c = structuredClone(config);
   c.claims.certifiedPreOwned = true;
-  c.terms.quoteValidity = "TEST VALUE";
+  c.terms.quoteTurnaround = "TEST VALUE";
   const pages = buildPages(c);
   assert.match(pages["/"].body, /certified pre-owned/);
   assert.match(pages["/terms"].body, /TEST VALUE/);
+  assert.match(pages["/terms"].body, /48 hours from the time we send it/);
 });
 
 test("a valid buyback request is stored, then redirected", async () => {

@@ -73,6 +73,7 @@ const proof = (c) => {
 const faq = (c) => `<div class="faq">
 <details open><summary>Who does ${esc(c.public.brand)} supply?</summary><p>Businesses, schools, fleets, public agencies and resellers. We do not sell to individual retail buyers.</p></details>
 <details><summary>Do I need an account to get a quote?</summary><p>Yes. <a href="/sign-up">Open a business account</a>, add your company details, then send your device list. Your requests stay in your account.</p></details>
+<details><summary>How long is a quote good for?</summary><p>${c.quotes.validHours} hours from the time we send it. After that, ask us for a new one.</p></details>
 <details><summary>What should I include in a quote request?</summary><p>Device models, quantity, new or pre-owned, and the date you need them.</p></details>
 <details><summary>How does buyback start?</summary><p>Send the models, count, condition and location of the devices. <a href="/buyback">See what to prepare</a>.</p></details>
 </div>`;
@@ -82,7 +83,6 @@ const facts = (rows) =>
 
 const TERM_LABELS = {
   quoteTurnaround: "Quote turnaround",
-  quoteValidity: "Quote validity",
   minimumOrder: "Minimum order",
   payment: "Payment",
   shipping: "Shipping",
@@ -150,11 +150,11 @@ export function buildPages(c) {
       section("NAICS codes", facts(p.naics.map((n) => [n.code + (n.primary ? " (primary)" : ""), n.title]))) +
       section("What to send", "<ul><li>Requirement or solicitation number</li><li>Specification and quantity</li><li>Delivery location and date</li><li>Response deadline</li></ul>"));
 
-  const published = Object.entries(TERM_LABELS).filter(([k]) => c.terms[k]).map(([k, label]) => [label, c.terms[k]]);
+  const published = [["Quote validity", `${c.quotes.validHours} hours from the time we send it`]].concat(Object.entries(TERM_LABELS).filter(([k]) => c.terms[k]).map(([k, label]) => [label, c.terms[k]]));
   add("/terms", "Quote and Order Terms", "Terms for quotes, orders and buyback.",
     intro("Quote and order terms", "What to expect before you commit to an order.") +
       section("Quotes", "<p>Sending a request does not place an order or reserve stock. Nothing is ordered until you approve a written quote.</p>") +
-      section("Standard terms", published.length ? facts(published) : `<p>Our standard terms are not published yet. Ask about payment, shipping, warranty and returns before you approve a quote.</p>${button("/contact", "Contact us")}`));
+      section("Standard terms", `${facts(published)}${published.length > 1 ? "" : `<p>Ask about payment, shipping, warranty and returns before you approve a quote.</p>${button("/contact", "Contact us")}`}`));
 
   add("/contact", "Contact", `Call or email ${site.brand}.`,
     intro("Contact", "For pricing, the quote form gets us the details we need.") +

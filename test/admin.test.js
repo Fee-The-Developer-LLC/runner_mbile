@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { d1, site } from "./helpers.js";
 
 const profile = { organization: "Alpha", contact_name: "Ann", email: "ann@example.test", buyer_type: "Business" };
-const future = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
-const quote = { amount: "$1,250.50", valid_until: future, included: "10 x phone <b>", version: "1" };
+const quote = { amount: "$1,250.50", included: "10 x phone <b>", version: "1" };
 
 async function setup() {
   const { sqlite, DB } = d1();
@@ -60,9 +59,9 @@ test("sending twice does not duplicate, and a revision keeps the sent version", 
   assert.deepEqual(sqlite.prepare("SELECT amount_cents FROM quotes ORDER BY version").all().map((r) => r.amount_cents), [125050, 90000]);
 });
 
-test("bad amounts, past dates and unknown statuses are rejected", async () => {
+test("bad amounts and unknown statuses are rejected", async () => {
   const { sqlite, env, staff, path } = await setup();
-  for (const bad of [{ amount: "0" }, { amount: "12,50" }, { amount: "-5" }, { amount: "1.999" }, { valid_until: "2020-01-01" }, { included: "" }, { intent: "other" }]) {
+  for (const bad of [{ amount: "0" }, { amount: "12,50" }, { amount: "-5" }, { amount: "1.999" }, { included: "" }, { intent: "other" }]) {
     assert.equal((await staff.post(path + "/quote", { ...quote, intent: "send", ...bad }, env)).status, 422, JSON.stringify(bad));
   }
   assert.equal((await staff.post(path + "/status", { status: "quoted" }, env)).status, 422);
@@ -78,4 +77,23 @@ test("buyback requests show in admin without a quote form", async () => {
   assert.match(await (await staff.get("/admin", env)).text(), new RegExp(reference));
   assert.doesNotMatch(await (await staff.get(`/admin/requests/${reference}`, env)).text(), /Approve and send/);
   assert.equal((await staff.post(`/admin/requests/${reference}/quote`, { ...quote, intent: "send" }, env)).status, 404);
+});
+
+test("a quote expires 48 hours after sending, and can be sent again", async () => {
+  const { sqlite, env, buyer, staff, path } = await setup();
+  await staff.post(path + "/quote", { ...quote, intent: "send" }, env);
+  const { sent_at, expires_at } = sqlite.prepare("SELECT * FROM quotes").get();
+  assert.equal(Date.parse(expires_at) - Date.parse(sent_at), 48 * 3600000);
+
+  const setExpiry = (offset) => sqlite.prepare("UPDATE quotes SET expires_at = ? WHERE version = 1").run(new Date(Date.now() + offset).toISOString());
+  setExpiry(60000);
+  assert.match(await (await buyer.get("/account", env)).text(), /1,250\.50/);
+  setExpiry(-1);
+  const body = await (await buyer.get("/account", env)).text();
+  assert.match(body, /This quote has expired/);
+  assert.doesNotMatch(body, /1,250\.50|phone &lt;b&gt;/);
+
+  assert.match(await (await staff.get(path, env)).text(), /value="1250\.50"/);
+  assert.equal((await staff.post(path + "/quote", { ...quote, version: "2", intent: "send" }, env)).status, 303);
+  assert.match(await (await buyer.get("/account", env)).text(), /1,250\.50/);
 });

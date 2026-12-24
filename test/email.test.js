@@ -6,7 +6,7 @@ import { d1, site } from "./helpers.js";
 
 const profile = { organization: "Alpha", contact_name: "Ann", email: "ann@example.test", buyer_type: "Business" };
 const request = { devices: "10 x phone", quantity: "10", condition: "New" };
-const quote = { amount: "1250.50", valid_until: "2099-01-15", included: "10 x phone", version: "1" };
+const quote = { amount: "1250.50", included: "10 x phone", version: "1" };
 const refOf = (res, key) => new URL(res.headers.get("location"), "https://x.test").searchParams.get(key);
 
 function setup(send) {
@@ -40,6 +40,7 @@ test("the buyer is emailed only when a quote is sent, without the price", async 
   await staff.post(path, { ...quote, intent: "send" }, env);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, profile.email);
+  assert.match(sent[0].text, /good until .* Central time/);
   assert.doesNotMatch(sent[0].text + sent[0].subject, /1,?250/);
 });
 

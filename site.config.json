@@ -14,6 +14,9 @@
     "alertsTo": "contact@runnermobilex.com",
     "from": "quotes@runnermobilex.com"
   },
+  "quotes": {
+    "validHours": 48
+  },
   "launch": {
     "indexable": false
   },
@@ -25,7 +28,6 @@
   },
   "terms": {
     "quoteTurnaround": null,
-    "quoteValidity": null,
     "minimumOrder": null,
     "payment": null,
     "shipping": null,

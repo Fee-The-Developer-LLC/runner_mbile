@@ -1,6 +1,9 @@
 import config from "../site.config.json" with { type: "json" };
 
 const site = config.public;
+export const localTime = (iso) =>
+  new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }) + " Central time";
+
 const oneLine = (value) => String(value).replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 160);
 
 // Returns true only if the mail service accepted the message. Never throws: a mail problem must not lose a request.
@@ -28,11 +31,11 @@ Open it: https://${site.domain}/admin/requests/${reference}
   });
 
 // No price or device details: the buyer typed this address, so the quote itself stays behind sign-in.
-export const tellBuyerQuoteReady = (env, { email, reference }) =>
+export const tellBuyerQuoteReady = (env, { email, reference, expiresAt }) =>
   send(env, "quote_ready", {
     to: email,
     subject: `Your quote is ready: ${reference}`,
-    text: `Your quote for request ${reference} is ready.
+    text: `Your quote for request ${reference} is ready. It is good until ${localTime(expiresAt)}.
 
 Sign in to see it: https://${site.domain}/account
 
