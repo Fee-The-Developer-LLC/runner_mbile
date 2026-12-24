@@ -6,6 +6,7 @@ import { accountBody, authBody, joinBody } from "./account.js";
 import { authenticate, clerkBrowser } from "./auth.js";
 import { adminRoute, isStaff } from "./admin.js";
 import { sentQuotes } from "./quotes.js";
+import { alertNewRequest } from "./email.js";
 import { getAccount, listRequests, saveAccount, saveRequest } from "./requests.js";
 
 const PAGES = buildPages(config);
@@ -88,13 +89,18 @@ async function receive(request, url, form) {
   return input.get("company_url") ? { ...result, ok: false, failure: "Leave the hidden field empty and send again." } : result;
 }
 
-async function submitBuyback(request, env, url) {
+// Sends after the response when it can, so the buyer never waits on email.
+const inBackground = async (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promise);
+
+async function submitBuyback(request, env, url, ctx) {
   const { response, values, errors, failure, ok } = await receive(request, url, FORMS[url.pathname]);
   if (response) return response;
   if (!ok) return formPage(url.pathname, { values, errors, failure }, 422);
   try {
     const { organization, contact_name, email, phone, ...details } = values;
-    return redirect(`/received?ref=${await saveRequest(env?.DB, "buyback", { organization, contact_name, email, phone }, details)}`);
+    const reference = await saveRequest(env?.DB, "buyback", { organization, contact_name, email, phone }, details);
+    await inBackground(ctx, alertNewRequest(env, { kind: "buyback", reference, organization, quantity: details.quantity }));
+    return redirect(`/received?ref=${reference}`);
   } catch (error) {
     logFailure("request_save_failed", error);
     return formPage(url.pathname, { values, failure: NOT_SAVED }, 503);
@@ -103,7 +109,7 @@ async function submitBuyback(request, env, url) {
 
 const ACCOUNT_PATHS = ["/account", "/account/setup", "/quote", "/sign-in", "/sign-up"];
 
-async function accountRoute(request, env, url, auth) {
+async function accountRoute(request, env, url, auth, ctx) {
   const path = url.pathname;
   const posting = request.method === "POST";
   const clerk = clerkBrowser(env);
@@ -170,6 +176,7 @@ async function accountRoute(request, env, url, auth) {
       if (!ok) return show({ values, errors, failure }, 422);
       try {
         const reference = await saveRequest(env.DB, "quote", account, { buyer_type: account.buyer_type, ...values }, auth.userId);
+        await inBackground(ctx, alertNewRequest(env, { kind: "quote", reference, organization: account.organization, quantity: values.quantity }));
         return redirect(`/account?sent=${reference}`);
       } catch (error) {
         logFailure("request_save_failed", error);
@@ -184,7 +191,7 @@ async function accountRoute(request, env, url, auth) {
   }
 }
 
-async function route(request, env, authenticateRequest) {
+async function route(request, env, ctx, authenticateRequest) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === "/api/health") return json({ ok: true, template: config.template, version: config.version });
@@ -198,11 +205,11 @@ async function route(request, env, authenticateRequest) {
     const methods = path.startsWith("/sign-") || path === "/account" ? ["GET", "HEAD"] : ["GET", "HEAD", "POST"];
     if (!methods.includes(request.method)) return text("Method not allowed", "text/plain", 405, { allow: methods.join(", ") });
     const auth = await authenticateRequest(request, env, config.public.domain);
-    const response = auth.state === "redirect" ? new Response(null, { status: 307, headers: { "cache-control": "no-store" } }) : await accountRoute(request, env, url, auth);
+    const response = auth.state === "redirect" ? new Response(null, { status: 307, headers: { "cache-control": "no-store" } }) : await accountRoute(request, env, url, auth, ctx);
     auth.headers?.forEach((value, name) => response.headers.append(name, value));
     return response;
   }
-  if (FORMS[path] && request.method === "POST") return submitBuyback(request, env, url);
+  if (FORMS[path] && request.method === "POST") return submitBuyback(request, env, url, ctx);
 
   const known = PAGES[path] || FORMS[path] || ["/received", "/robots.txt", "/sitemap.xml"].includes(path);
   if (known && request.method !== "GET" && request.method !== "HEAD") {
@@ -231,8 +238,8 @@ async function route(request, env, authenticateRequest) {
 }
 
 export const createWorker = (authenticateRequest) => ({
-  async fetch(request, env) {
-    const response = await route(request, env, authenticateRequest);
+  async fetch(request, env, ctx) {
+    const response = await route(request, env, ctx, authenticateRequest);
     return request.method === "HEAD" ? new Response(null, response) : response;
   },
 });

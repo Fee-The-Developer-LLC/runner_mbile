@@ -2,7 +2,7 @@
 
 B2B site for device supply, wholesale lots, bulk buyback and government procurement. Cloudflare Worker with server-rendered pages, one runtime dependency (`@clerk/backend`, session verification). Browser JavaScript loads only on account pages. Built from the FTD Local Service Starter.
 
-**Status: v0.2.0 foundation, not deployed.** Pages, forms, business accounts and D1 storage are built. Not wired: production database, email alerts for new requests, rate limiting on the buyback form, Stripe.
+**Status: v0.2.0 foundation, not deployed.** Pages, forms, business accounts and D1 storage are built. Not wired: production database, rate limiting on the buyback form, Stripe.
 
 ## Routes
 | Route | Purpose |
@@ -33,6 +33,9 @@ Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session o
 
 `/admin` opens only for the Clerk user ID in `STAFF_USER_ID`; everyone else gets a 404. Buyers see a quote only after "Approve and send". Sent versions are kept and cannot be edited.
 
+## Email
+`src/email.js` sends through Cloudflare Email Service (`EMAIL` binding). New quote and buyback requests alert `email.alertsTo` in `site.config.json`. Sending a quote emails the buyer a sign-in link with no price in it. A failed email never blocks a request or quote; it is logged as `email_failed`. `npm run dev` only simulates sending.
+
 ## Content switches (`site.config.json`)
 - `launch.indexable`: `false` sends noindex and blocks crawlers. Set to `true` only when copy is approved.
 - `claims`: each wording stays off the site until the process behind it is confirmed.
@@ -41,6 +44,6 @@ Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session o
 - `procurement`: add UEI, CAGE and `registrations` (`{ "name", "value" }`) only once issued.
 
 ## Layout
-`src/worker.js` routing | `src/pages.js` content | `src/forms.js` form fields and validation | `src/auth.js` sessions | `src/account.js` account pages | `src/admin.js` staff pages | `src/requests.js`, `src/quotes.js` storage | `src/html.js` shared layout | `public/styles.css` design tokens and styles | `public/img/`, `public/fonts/` web copies of brand images and OFL fonts | `migrations/` D1 schema
+`src/worker.js` routing | `src/pages.js` content | `src/forms.js` form fields and validation | `src/auth.js` sessions | `src/account.js` account pages | `src/admin.js` staff pages | `src/email.js` alerts | `src/requests.js`, `src/quotes.js` storage | `src/html.js` shared layout | `public/styles.css` design tokens and styles | `public/img/`, `public/fonts/` web copies of brand images and OFL fonts | `migrations/` D1 schema
 
 Deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).

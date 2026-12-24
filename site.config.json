@@ -10,6 +10,10 @@
     "contactPhone": "+14697085407",
     "contactPhoneDisplay": "(469) 708-5407"
   },
+  "email": {
+    "alertsTo": "contact@runnermobilex.com",
+    "from": "quotes@runnermobilex.com"
+  },
   "launch": {
     "indexable": false
   },

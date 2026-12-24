@@ -1,6 +1,7 @@
 import { esc } from "./html.js";
 import { renderForm } from "./forms.js";
 import { getRequest, listAllRequests, listVersions, nextVersion, saveQuote, setStatus } from "./quotes.js";
+import { tellBuyerQuoteReady } from "./email.js";
 import { STATUS, money } from "./account.js";
 
 const QUOTE_FORM = {
@@ -70,7 +71,7 @@ export async function adminRoute({ request, env, url, userId, page, receive, red
   const show = (state, status) => page(reference, detailBody(found, versions, state), status);
 
   if (!posting) {
-    const notice = { draft: "Draft saved. The buyer cannot see it.", sent: "Quote sent to the buyer's account.", status: "Status updated." }[url.searchParams.get("done")];
+    const notice = { draft: "Draft saved. The buyer cannot see it.", sent: "Quote sent to the buyer's account, and an email is on its way to them.", "sent-no-email": "Quote sent to the buyer's account, but the email did not go out. Contact them yourself.", status: "Status updated." }[url.searchParams.get("done")];
     return show({ notice });
   }
 
@@ -97,5 +98,8 @@ export async function adminRoute({ request, env, url, userId, page, receive, red
   const [dollars, cents = ""] = values.amount.replace(/[$,]/g, "").split(".");
   const quote = { amount_cents: Number(dollars) * 100 + Number(cents.padEnd(2, "0")), valid_until: values.valid_until, included: values.included };
   const saved = await saveQuote(db, reference, version, quote, intent === "send" ? userId : null);
-  return saved ? redirect(`${path}?done=${intent === "send" ? "sent" : "draft"}`) : show(stale, 409);
+  if (!saved) return show(stale, 409);
+  if (intent === "draft") return redirect(`${path}?done=draft`);
+  const emailed = await tellBuyerQuoteReady(env, { email: found.email, reference });
+  return redirect(`${path}?done=${emailed ? "sent" : "sent-no-email"}`);
 }

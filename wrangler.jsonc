@@ -5,5 +5,6 @@
   "assets": { "directory": "./public", "binding": "ASSETS" },
   // No database_id yet: works locally. Create the production database before the first deploy (docs/DEPLOY.md).
   "d1_databases": [{ "binding": "DB", "database_name": "runner-mobile-exchange", "migrations_dir": "migrations" }],
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["quotes@runnermobilex.com"] }],
   "observability": { "enabled": true }
 }
