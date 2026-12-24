@@ -1,27 +1,44 @@
 {
   "template": "local-service",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "public": {
-    "brand": "FTD Local Service Starter",
-    "tagline": "Local business site: services, quote or booking request, hours, and Google Business Profile links.",
-    "domain": "",
-    "contactEmail": "",
-    "services": [
-      "Services",
-      "Request a quote",
-      "Hours and area",
-      "Reviews"
-    ],
-    "sections": [
-      "Hero",
-      "Services",
-      "Quote",
-      "Area and hours",
-      "Reviews",
-      "Contact"
-    ]
+    "brand": "Runner Mobile Exchange",
+    "legalName": "Runner Mobile Exchange Corporation",
+    "tagline": "",
+    "domain": "runnermobilex.com",
+    "contactEmail": "contact@runnermobilex.com",
+    "contactPhone": "+14697085407",
+    "contactPhoneDisplay": "(469) 708-5407"
   },
-  "integrations": [
-    "google-business-profile"
-  ]
+  "launch": {
+    "indexable": false
+  },
+  "claims": {
+    "certifiedPreOwned": false,
+    "provenanceChecked": false,
+    "dataWiping": false,
+    "grades": null
+  },
+  "terms": {
+    "quoteTurnaround": null,
+    "quoteValidity": null,
+    "minimumOrder": null,
+    "payment": null,
+    "shipping": null,
+    "warranty": null,
+    "returns": null,
+    "buybackPayment": null
+  },
+  "procurement": {
+    "entityType": "Texas for-profit corporation",
+    "sosFile": "6000060271",
+    "naics": [
+      { "code": "423690", "title": "Other Electronic Parts and Equipment Merchant Wholesalers", "primary": true },
+      { "code": "423430", "title": "Computer and Computer Peripheral Equipment and Software Merchant Wholesalers" }
+    ],
+    "uei": null,
+    "cage": null,
+    "registrations": []
+  },
+  "integrations": []
 }
