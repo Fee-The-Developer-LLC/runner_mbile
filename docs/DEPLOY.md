@@ -1,17 +1,19 @@
-# Deploy (FTD Local Service Starter)
+# Deploy
 
-## One-time per client
-1. Click **Use this template** (or download the release zip from Releases) and create the client repo.
-2. `node scripts/init.mjs --name "Client Name" --domain client.com --email hi@client.com`
-3. Copy `.env.example` to `.dev.vars` for local work and fill values. Production secrets go in Cloudflare (`npx wrangler secret put NAME`).
-4. `npm test`
+Deploys, DNS and custom domains need King Fee's approval.
+
+## Before the first deploy
+1. `npm test`
+2. `npx wrangler login`
+3. `npx wrangler d1 create runner-mobile-exchange`, then add the returned `database_id` to `wrangler.jsonc`.
+4. `npx wrangler d1 migrations apply DB --remote`
+5. Decide who checks new requests. There are no email alerts yet; read them with:
+   `npx wrangler d1 execute DB --remote --command "SELECT * FROM requests WHERE status='new' ORDER BY created_at"`
+6. Add rate limiting or Turnstile to the two forms.
 
 ## Deploy
-- Manual: `npx wrangler login` then `npm run deploy`.
-- Automatic: in the client repo set variable `DEPLOY_ENABLED=true` and secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; pushes to `main` then deploy.
+- Manual: `npm run deploy`.
+- Automatic: set repository variable `DEPLOY_ENABLED=true` and secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; pushes to `main` then deploy.
 
-## Release zip
-Tag `v0.1.0` (or any `v*` tag) on this template repo; the Release workflow attaches `ftd-template-local-service-<tag>.zip` to the GitHub Release.
-
-## Not yet wired
-google-business-profile are named in `site.config.json` only. Wiring is per-client work.
+## Launch
+Approve the copy, colors and logo, then set `launch.indexable` to `true`.

@@ -1,7 +1,9 @@
 {
-  "name": "ftd-template-local-service",
+  "name": "runner-mobile-exchange",
   "main": "src/worker.js",
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
+  // No database_id yet: works locally. Create the production database before the first deploy (docs/DEPLOY.md).
+  "d1_databases": [{ "binding": "DB", "database_name": "runner-mobile-exchange", "migrations_dir": "migrations" }],
   "observability": { "enabled": true }
 }

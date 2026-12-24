@@ -25,7 +25,7 @@ test("unknown api route is 404", async () => {
 
 test("non-api routes fall through to static assets", async () => {
   const env = { ASSETS: { fetch: async () => new Response("asset", { status: 200 }) } };
-  const res = await call("/", env);
+  const res = await call("/styles.css", env);
   assert.equal(await res.text(), "asset");
 });
 
