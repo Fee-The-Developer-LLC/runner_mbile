@@ -66,6 +66,7 @@ export function validate(form, input) {
     else if (f.options && !f.options.includes(v)) errors[f.name] = "Choose one of the options.";
     else if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = "Enter a valid email address.";
     else if (f.type === "number" && (!/^\d{1,6}$/.test(v) || Number(v) < 1)) errors[f.name] = "Enter a whole number from 1 to 999999.";
+    else if (f.type === "money" && (!/^\$?(\d{1,8}|\d{1,3}(,\d{3}){1,2})(\.\d{1,2})?$/.test(v) || !/[1-9]/.test(v))) errors[f.name] = "Enter an amount such as 1250.00.";
     else if (f.type === "date" && !isRealDate(v)) errors[f.name] = "Enter a valid date.";
     // IMEIs are 15 digits. Company policy: never store them in plain text.
     else if (f.type === "textarea" && /(?<!\d)\d(?:[ -]?\d){14}(?!\d)/.test(v)) errors[f.name] = "Remove IMEI numbers. We only need models and counts.";
@@ -80,18 +81,21 @@ function control(f, value, error) {
     return `<select ${attrs}><option value="">Choose one</option>${f.options.map((o) => `<option${o === value ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   }
   if (f.type === "textarea") return `<textarea ${attrs} rows="5" maxlength="${f.max}">${esc(value)}</textarea>`;
-  return `<input ${attrs} type="${f.type || "text"}" value="${esc(value)}"${f.max ? ` maxlength="${f.max}"` : ""}${f.type === "number" ? ' min="1" max="999999"' : ""}${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ""}>`;
+  return `<input ${attrs} type="${f.type === "money" ? "text" : f.type || "text"}"${f.type === "money" ? ' inputmode="decimal"' : ""} value="${esc(value)}"${f.max ? ` maxlength="${f.max}"` : ""}${f.type === "number" ? ' min="1" max="999999"' : ""}${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ""}>`;
 }
 
-export function renderForm(path, form, { values = {}, errors = {}, failure = "", before = "" } = {}) {
+export function renderForm(path, form, { values = {}, errors = {}, failure = "", before = "", bare = false, hidden = {} } = {}) {
   const alert = failure || (Object.keys(errors).length ? "Check the highlighted fields and send again." : "");
-  return `<section class="intro dark"><div class="wrap"><h1>${esc(form.title)}</h1><p class="lead">${esc(form.lead)}</p></div></section>
-<section><div class="wrap narrow">${before}
-${alert ? `<p class="alert" role="alert">${esc(alert)}</p>` : ""}
+  const markup = `${alert ? `<p class="alert" role="alert">${esc(alert)}</p>` : ""}
 <form method="post" action="${path}">
+${Object.entries(hidden).map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join("")}
 ${form.fields.map((f) => `<div class="field"><label for="${f.name}">${esc(f.label)}${f.required ? "" : " (optional)"}</label>${f.hint ? `<p class="hint" id="${f.name}-hint">${esc(f.hint)}</p>` : ""}${control(f, values[f.name] ?? "", errors[f.name])}${errors[f.name] ? `<p class="error" id="${f.name}-error">${esc(errors[f.name])}</p>` : ""}</div>`).join("\n")}
 <div class="trap" aria-hidden="true"><label for="company_url">Leave this empty</label><input id="company_url" name="company_url" tabindex="-1" autocomplete="off"></div>
-<p class="hint">Do not include serial numbers, IMEIs, tax certificates or bank details. See <a href="/privacy">Privacy</a>.</p>
-<button class="button" type="submit">${esc(form.submit)}</button>
-</form></div></section>`;
+${bare ? "" : `<p class="hint">Do not include serial numbers, IMEIs, tax certificates or bank details. See <a href="/privacy">Privacy</a>.</p>`}
+${form.buttons ? `<p class="actions">${form.buttons.map(([value, label]) => `<button class="button${value === "draft" ? " plain" : ""}" type="submit" name="intent" value="${value}">${esc(label)}</button>`).join(" ")}</p>` : `<button class="button" type="submit">${esc(form.submit)}</button>`}
+</form>`;
+  if (bare) return markup;
+  return `<section class="intro dark"><div class="wrap"><h1>${esc(form.title)}</h1><p class="lead">${esc(form.lead)}</p></div></section>
+<section><div class="wrap narrow">${before}
+${markup}</div></section>`;
 }

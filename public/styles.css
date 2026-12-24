@@ -83,6 +83,18 @@ input, select, textarea { width:100%; font:inherit; color:var(--fg); background:
 .requests { list-style:none; padding:0; }
 .requests li { max-width:none; border:1px solid var(--line); border-radius:.75rem; padding:1.25rem 1.5rem; margin-bottom:1rem; }
 .requests pre { font:inherit; white-space:pre-wrap; margin:0; }
+.requests h4 { margin:0 0 .25rem; font-size:1.1rem; }
+.quote { border-block:1px solid var(--line); padding-block:1rem; margin-bottom:1rem; }
+.quote pre { margin-bottom:1rem; }
+.facts pre { font:inherit; white-space:pre-wrap; margin:0; }
+.inline { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-top:1.5rem; }
+.inline label { margin:0; }
+.inline select { width:auto; }
+.plain { background:transparent; color:var(--primary); border-color:var(--primary); }
+.plain:hover { background:var(--tint-2); }
+.table { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:.7rem 1rem .7rem 0; border-bottom:1px solid var(--line); white-space:nowrap; }
 .site-footer { border-top:1px solid var(--line); padding-block:3rem; }
 .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:2rem; }
 .footer-grid img { width:7rem; margin-bottom:1rem; }

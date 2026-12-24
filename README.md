@@ -2,7 +2,7 @@
 
 B2B site for device supply, wholesale lots, bulk buyback and government procurement. Cloudflare Worker with server-rendered pages, one runtime dependency (`@clerk/backend`, session verification). Browser JavaScript loads only on account pages. Built from the FTD Local Service Starter.
 
-**Status: v0.2.0 foundation, not deployed.** Pages, forms, business accounts and D1 storage are built. Not wired: production database, email alerts for new requests, rate limiting on the buyback form, a staff screen for requests, Stripe.
+**Status: v0.2.0 foundation, not deployed.** Pages, forms, business accounts and D1 storage are built. Not wired: production database, email alerts for new requests, rate limiting on the buyback form, Stripe.
 
 ## Routes
 | Route | Purpose |
@@ -14,6 +14,7 @@ B2B site for device supply, wholesale lots, bulk buyback and government procurem
 | `/government` | Company, NAICS and registration details |
 | `/sign-up`, `/sign-in` | Business accounts, through Clerk |
 | `/account`, `/account/setup` | Quote history and company details (signed in) |
+| `/admin`, `/admin/requests/{reference}` | Staff only: read requests, set status, draft and send quotes |
 | `/quote` | Quote request form (signed in; visitors are asked to open an account) |
 | `/services`, `/terms`, `/contact`, `/privacy` | Supporting pages |
 | `/received` | Form confirmation |
@@ -30,6 +31,8 @@ npm run dev
 ## Accounts
 Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session on every account request, and D1 rows are always read by the signed-in user ID. Put `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`. Live keys only work on runnermobilex.com; use the Clerk app's development keys on localhost.
 
+`/admin` opens only for the Clerk user ID in `STAFF_USER_ID`; everyone else gets a 404. Buyers see a quote only after "Approve and send". Sent versions are kept and cannot be edited.
+
 ## Content switches (`site.config.json`)
 - `launch.indexable`: `false` sends noindex and blocks crawlers. Set to `true` only when copy is approved.
 - `claims`: each wording stays off the site until the process behind it is confirmed.
@@ -38,6 +41,6 @@ Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session o
 - `procurement`: add UEI, CAGE and `registrations` (`{ "name", "value" }`) only once issued.
 
 ## Layout
-`src/worker.js` routing | `src/pages.js` content | `src/forms.js` form fields and validation | `src/auth.js` sessions | `src/account.js` account pages | `src/requests.js` storage | `src/html.js` shared layout | `public/styles.css` design tokens and styles | `public/img/`, `public/fonts/` web copies of brand images and OFL fonts | `migrations/` D1 schema
+`src/worker.js` routing | `src/pages.js` content | `src/forms.js` form fields and validation | `src/auth.js` sessions | `src/account.js` account pages | `src/admin.js` staff pages | `src/requests.js`, `src/quotes.js` storage | `src/html.js` shared layout | `public/styles.css` design tokens and styles | `public/img/`, `public/fonts/` web copies of brand images and OFL fonts | `migrations/` D1 schema
 
 Deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).

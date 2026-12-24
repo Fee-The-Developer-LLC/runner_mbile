@@ -4,6 +4,8 @@ import { buildPages } from "./pages.js";
 import { FORMS, PROFILE_FORM, renderForm, validate } from "./forms.js";
 import { accountBody, authBody, joinBody } from "./account.js";
 import { authenticate, clerkBrowser } from "./auth.js";
+import { adminRoute, isStaff } from "./admin.js";
+import { sentQuotes } from "./quotes.js";
 import { getAccount, listRequests, saveAccount, saveRequest } from "./requests.js";
 
 const PAGES = buildPages(config);
@@ -82,6 +84,7 @@ async function receive(request, url, form) {
   const { input, status } = await readForm(request);
   if (!input) return { response: message(url.pathname, "Request not accepted", "<p>Go back, shorten your request and send it again.</p>", status) };
   const result = validate(form, input);
+  result.input = input;
   return input.get("company_url") ? { ...result, ok: false, failure: "Leave the hidden field empty and send again." } : result;
 }
 
@@ -104,7 +107,7 @@ async function accountRoute(request, env, url, auth) {
   const path = url.pathname;
   const posting = request.method === "POST";
   const clerk = clerkBrowser(env);
-  const page = (title, body, status = 200) => html({ path, title, description: `${title} for ${config.public.brand} business accounts.`, body, clerk, noindex: path.startsWith("/account") }, status);
+  const page = (title, body, status = 200) => html({ path, title, description: `${title} for ${config.public.brand} business accounts.`, body, clerk, noindex: /^\/(account|admin)/.test(path) }, status);
 
   if (auth.state === "unavailable" || !clerk) {
     return message(path, "Accounts are unavailable", `<p>Email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a> or call ${esc(contactPhoneDisplay)} for a quote.</p>`, 503);
@@ -113,6 +116,19 @@ async function accountRoute(request, env, url, auth) {
 
   if (path === "/sign-in" || path === "/sign-up") {
     return signedIn ? redirect("/account") : page(path === "/sign-in" ? "Business Sign In" : "Open a Business Account", authBody(path, contactEmail));
+  }
+
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (!signedIn) return redirect(`/sign-in?redirect_url=${encodeURIComponent(`${url.origin}/admin`)}`);
+    const notFound = () => message(path, "Page not found", '<p><a href="/">Go to the home page</a>.</p>', 404);
+    if (!isStaff(env, auth.userId)) return notFound();
+    try {
+      if (!env.DB) throw new Error("DB binding is not configured");
+      return await adminRoute({ request, env, url, userId: auth.userId, page, receive, redirect, notFound });
+    } catch (error) {
+      logFailure("admin_failed", error);
+      return message(path, "That did not work", "<p>Nothing was confirmed as saved. Go back and check the request before you try again.</p>", 503);
+    }
   }
 
   if (!signedIn) {
@@ -142,7 +158,7 @@ async function accountRoute(request, env, url, auth) {
       return redirect("/account");
     }
 
-    if (!account) return redirect("/account/setup");
+    if (!account) return redirect(path === "/account" && isStaff(env, auth.userId) ? "/admin" : "/account/setup");
 
     if (path === "/quote") {
       const form = FORMS[path];
@@ -161,7 +177,7 @@ async function accountRoute(request, env, url, auth) {
       }
     }
 
-    return page("Business Account", accountBody(account, await listRequests(env.DB, auth.userId), url.searchParams.get("sent")));
+    return page("Business Account", accountBody(account, await listRequests(env.DB, auth.userId), await sentQuotes(env.DB, auth.userId), url.searchParams.get("sent"), config.public));
   } catch (error) {
     logFailure("account_failed", error);
     return page("Account Unavailable", `<section class="intro dark"><div class="wrap"><h1>We could not open your account</h1><p>Try again shortly, or email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a>.</p></div></section>`, 503);
@@ -178,7 +194,7 @@ async function route(request, env, authenticateRequest) {
   if (path !== "/" && path.endsWith("/") && PUBLIC_PATHS.includes(path.slice(0, -1))) {
     return new Response(null, { status: 308, headers: { ...SECURITY, location: path.slice(0, -1) + url.search } });
   }
-  if (ACCOUNT_PATHS.includes(path)) {
+  if (ACCOUNT_PATHS.includes(path) || path === "/admin" || path.startsWith("/admin/")) {
     const methods = path.startsWith("/sign-") || path === "/account" ? ["GET", "HEAD"] : ["GET", "HEAD", "POST"];
     if (!methods.includes(request.method)) return text("Method not allowed", "text/plain", 405, { allow: methods.join(", ") });
     const auth = await authenticateRequest(request, env, config.public.domain);

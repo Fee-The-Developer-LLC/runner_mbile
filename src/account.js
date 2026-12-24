@@ -1,6 +1,8 @@
 import { esc } from "./html.js";
 
-const STATUS = { new: "Received", reviewing: "In review", quoted: "Quoted", closed: "Closed" };
+export const STATUS = { new: "Received", reviewing: "In review", quoted: "Quoted", closed: "Closed" };
+export const money = (cents) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 const LABELS = { devices: "Devices", quantity: "Quantity", condition: "Condition", needed_by: "Needed by" };
 
 export function authBody(path, email) {
@@ -16,11 +18,13 @@ export const joinBody = () => `<section class="intro dark"><div class="wrap"><h1
 <p class="lead">Quotes are handled in your business account, so your device lists and requests stay together.</p>
 <p class="actions"><a class="button" href="/sign-up">Open a business account</a> <a class="button secondary" href="/sign-in">Sign in</a></p></div></section>`;
 
-export function accountBody(account, requests, sent) {
+export function accountBody(account, requests, quotes, sent, site) {
   const confirmed = requests.some((r) => r.reference === sent);
   const rows = requests.map((r) => {
     const details = JSON.parse(r.details);
+    const q = quotes[r.reference];
     return `<li><h3>${esc(r.reference)}</h3><p>${esc(STATUS[r.status] || r.status)}, sent <time datetime="${esc(r.created_at)}">${esc(r.created_at.slice(0, 10))}</time></p>
+${q ? `<div class="quote"><h4>Your quote: ${money(q.amount_cents)}</h4><p>Version ${q.version}, valid until ${esc(q.valid_until)}</p><pre>${esc(q.included)}</pre><p>To accept or ask for changes, email <a href="mailto:${esc(site.contactEmail)}?subject=${encodeURIComponent(r.reference)}">${esc(site.contactEmail)}</a> or call ${esc(site.contactPhoneDisplay)}.</p></div>` : ""}
 <dl class="facts">${Object.entries(LABELS).filter(([k]) => details[k]).map(([k, label]) => `<div><dt>${label}</dt><dd><pre>${esc(details[k])}</pre></dd></div>`).join("")}</dl></li>`;
   });
   return `<section class="intro dark"><div class="wrap"><div class="account-bar"><h1>${esc(account.organization)}</h1><div id="user-button"></div></div>
