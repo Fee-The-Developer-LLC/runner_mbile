@@ -9,7 +9,9 @@ Deploys, DNS and custom domains need King Fee's approval.
 4. `npx wrangler d1 migrations apply DB --remote`
 5. Decide who checks new requests. There are no email alerts yet; read them with:
    `npx wrangler d1 execute DB --remote --command "SELECT * FROM requests WHERE status='new' ORDER BY created_at"`
-6. Add rate limiting or Turnstile to the two forms.
+   Set `status` to `reviewing`, `quoted` or `closed` to update what the buyer sees.
+6. Add the Clerk keys: `npx wrangler secret put CLERK_SECRET_KEY`, then the same for `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`.
+7. Add rate limiting or Turnstile to the buyback form, which is open to visitors.
 
 ## Deploy
 - Manual: `npm run deploy`.

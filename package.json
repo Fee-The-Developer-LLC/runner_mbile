@@ -8,5 +8,8 @@
     "init": "node scripts/init.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0"
   }
 }

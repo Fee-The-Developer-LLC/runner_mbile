@@ -31,7 +31,7 @@ const section = (heading, content, tone = "") => `<section${tone ? ` class="${to
 const button = (href, label) => `<p><a class="button" href="${href}">${esc(label)}</a></p>`;
 
 const steps = (c) => `<ol class="steps">
-<li><h3>Send your device list</h3><p>Models, quantity, condition and the date you need them.</p></li>
+<li><h3>Send your device list</h3><p>Sign in to your business account and add models, quantity, condition and date.</p></li>
 <li><h3>We source it</h3><p>${c.claims.provenanceChecked ? "We source the devices and check their provenance." : "We look for devices that match your list."}</p></li>
 <li><h3>You get a priced quote</h3><p>Review it, ask questions, then approve it or send changes.</p></li>
 </ol>`;
@@ -72,6 +72,7 @@ const proof = (c) => {
 
 const faq = (c) => `<div class="faq">
 <details open><summary>Who does ${esc(c.public.brand)} supply?</summary><p>Businesses, schools, fleets, public agencies and resellers. We do not sell to individual retail buyers.</p></details>
+<details><summary>Do I need an account to get a quote?</summary><p>Yes. <a href="/sign-up">Open a business account</a>, add your company details, then send your device list. Your requests stay in your account.</p></details>
 <details><summary>What should I include in a quote request?</summary><p>Device models, quantity, new or pre-owned, and the date you need them.</p></details>
 <details><summary>How does buyback start?</summary><p>Send the models, count, condition and location of the devices. <a href="/buyback">See what to prepare</a>.</p></details>
 </div>`;
@@ -162,6 +163,7 @@ export function buildPages(c) {
   add("/privacy", "Privacy", "What our request forms collect and how to ask about it.",
     intro("Privacy", "What we collect when you send a request.") +
       section("What the forms collect", "<p>Your organization, contact details and the device information you enter. We use it to review and answer your request.</p>") +
+      section("Business accounts", "<p>Sign-up and sign-in are handled by Clerk, our account provider. We store your company details and quote requests against your account.</p>") +
       section("What not to send", "<p>Do not enter serial numbers, IMEIs, tax certificates, bank details or passwords in the forms.</p>") +
       section("Questions or removal", `<p>Email <a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a> to ask about or remove information you sent.</p>`));
 

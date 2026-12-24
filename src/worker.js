@@ -1,11 +1,13 @@
 import config from "../site.config.json" with { type: "json" };
 import { esc, layout } from "./html.js";
 import { buildPages } from "./pages.js";
-import { FORMS, renderForm, validate } from "./forms.js";
-import { saveRequest } from "./requests.js";
+import { FORMS, PROFILE_FORM, renderForm, validate } from "./forms.js";
+import { accountBody, authBody, joinBody } from "./account.js";
+import { authenticate, clerkBrowser } from "./auth.js";
+import { getAccount, listRequests, saveAccount, saveRequest } from "./requests.js";
 
 const PAGES = buildPages(config);
-export const PUBLIC_PATHS = [...Object.keys(PAGES), ...Object.keys(FORMS)];
+export const PUBLIC_PATHS = [...Object.keys(PAGES), ...Object.keys(FORMS), "/sign-in", "/sign-up"];
 const MAX_BODY = 32 * 1024;
 
 const SECURITY = {
@@ -15,6 +17,10 @@ const SECURITY = {
   "strict-transport-security": "max-age=31536000",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
 };
+
+// Pages that run Clerk need the sources listed in Clerk's CSP guide.
+const clerkCsp = (host) =>
+  `default-src 'none'; script-src 'self' https://${host} https://challenges.cloudflare.com https://*.protect.clerk.com; connect-src 'self' https://${host} https://*.protect.clerk.com:*; img-src 'self' https://img.clerk.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -28,6 +34,7 @@ const text = (body, type = "text/plain", status = 200, headers = {}) =>
 const html = (page, status = 200) =>
   text(layout(config, page), "text/html", status, {
     "cache-control": "no-store",
+    ...(page.clerk ? { "content-security-policy": clerkCsp(page.clerk.host) } : {}),
     ...(config.launch.indexable && !page.noindex ? {} : { "x-robots-tag": "noindex" }),
   });
 
@@ -59,26 +66,109 @@ async function readForm(request) {
   return { input: new URLSearchParams(body + decoder.decode()) };
 }
 
-async function submit(request, env, url) {
-  if (request.headers.get("origin") !== url.origin) return message(url.pathname, "Request blocked", "<p>Open the form on this site and send it again.</p>", 403);
-  const { input, status } = await readForm(request);
-  if (!input) return message(url.pathname, "Request not accepted", '<p>Shorten your request and <a href="/quote">try again</a>.</p>', status);
+const redirect = (location, status = 303) =>
+  new Response(null, { status, headers: { ...SECURITY, location, "cache-control": "no-store" } });
 
-  const form = FORMS[url.pathname];
-  const { values, errors, ok } = validate(form, input);
-  if (input.get("company_url")) return formPage(url.pathname, { values, failure: "Leave the hidden field empty and send again." }, 422);
-  if (!ok) return formPage(url.pathname, { values, errors }, 422);
+const { contactEmail, contactPhoneDisplay } = config.public;
+const NOT_SAVED = `Your request was not saved. Email ${contactEmail} or call ${contactPhoneDisplay}.`;
+
+const logFailure = (event, error) => console.error(JSON.stringify({ event, error: String(error?.message || error) }));
+
+// Shared checks for every form post. Returns { response } to stop, or { values, errors, ok }.
+async function receive(request, url, form) {
+  if (request.headers.get("origin") !== url.origin) {
+    return { response: message(url.pathname, "Request blocked", "<p>Open the form on this site and send it again.</p>", 403) };
+  }
+  const { input, status } = await readForm(request);
+  if (!input) return { response: message(url.pathname, "Request not accepted", "<p>Go back, shorten your request and send it again.</p>", status) };
+  const result = validate(form, input);
+  return input.get("company_url") ? { ...result, ok: false, failure: "Leave the hidden field empty and send again." } : result;
+}
+
+async function submitBuyback(request, env, url) {
+  const { response, values, errors, failure, ok } = await receive(request, url, FORMS[url.pathname]);
+  if (response) return response;
+  if (!ok) return formPage(url.pathname, { values, errors, failure }, 422);
   try {
-    const reference = await saveRequest(env?.DB, form.kind, values);
-    return new Response(null, { status: 303, headers: { ...SECURITY, location: `/received?ref=${reference}`, "cache-control": "no-store" } });
+    const { organization, contact_name, email, phone, ...details } = values;
+    return redirect(`/received?ref=${await saveRequest(env?.DB, "buyback", { organization, contact_name, email, phone }, details)}`);
   } catch (error) {
-    console.error(JSON.stringify({ event: "request_save_failed", kind: form.kind, error: String(error?.message || error) }));
-    const { contactEmail, contactPhoneDisplay } = config.public;
-    return formPage(url.pathname, { values, failure: `Your request was not saved. Email ${contactEmail} or call ${contactPhoneDisplay}.` }, 503);
+    logFailure("request_save_failed", error);
+    return formPage(url.pathname, { values, failure: NOT_SAVED }, 503);
   }
 }
 
-async function route(request, env) {
+const ACCOUNT_PATHS = ["/account", "/account/setup", "/quote", "/sign-in", "/sign-up"];
+
+async function accountRoute(request, env, url, auth) {
+  const path = url.pathname;
+  const posting = request.method === "POST";
+  const clerk = clerkBrowser(env);
+  const page = (title, body, status = 200) => html({ path, title, description: `${title} for ${config.public.brand} business accounts.`, body, clerk, noindex: path.startsWith("/account") }, status);
+
+  if (auth.state === "unavailable" || !clerk) {
+    return message(path, "Accounts are unavailable", `<p>Email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a> or call ${esc(contactPhoneDisplay)} for a quote.</p>`, 503);
+  }
+  const signedIn = auth.state === "signed-in";
+
+  if (path === "/sign-in" || path === "/sign-up") {
+    return signedIn ? redirect("/account") : page(path === "/sign-in" ? "Business Sign In" : "Open a Business Account", authBody(path, contactEmail));
+  }
+
+  if (!signedIn) {
+    if (!posting) return path === "/quote" ? page("Request a Quote", joinBody()) : redirect("/sign-in");
+    // Keep what the buyer typed when a session ends mid-form.
+    const form = path === "/quote" ? FORMS[path] : PROFILE_FORM;
+    const { response, values } = await receive(request, url, form);
+    return response || page(form.title, renderForm(path, form, { values, failure: "You are signed out. Sign in from another tab, then send this again." }), 401);
+  }
+
+  try {
+    if (!env.DB) throw new Error("DB binding is not configured");
+    const account = await getAccount(env.DB, auth.userId);
+
+    if (path === "/account/setup") {
+      const show = (state, status) => page(PROFILE_FORM.title, renderForm(path, PROFILE_FORM, state), status);
+      if (!posting) return show({ values: account || {} });
+      const { response, values, errors, failure, ok } = await receive(request, url, PROFILE_FORM);
+      if (response) return response;
+      if (!ok) return show({ values, errors, failure }, 422);
+      try {
+        await saveAccount(env.DB, auth.userId, values);
+      } catch (error) {
+        logFailure("account_save_failed", error);
+        return show({ values, failure: "Your details were not saved. Try again." }, 503);
+      }
+      return redirect("/account");
+    }
+
+    if (!account) return redirect("/account/setup");
+
+    if (path === "/quote") {
+      const form = FORMS[path];
+      const before = `<div class="account-bar"><p>Quoting for <strong>${esc(account.organization)}</strong>. <a href="/account/setup">Edit company details</a></p><div id="user-button"></div></div>`;
+      const show = (state, status) => page(form.title, renderForm(path, form, { ...state, before }), status);
+      if (!posting) return show();
+      const { response, values, errors, failure, ok } = await receive(request, url, form);
+      if (response) return response;
+      if (!ok) return show({ values, errors, failure }, 422);
+      try {
+        const reference = await saveRequest(env.DB, "quote", account, { buyer_type: account.buyer_type, ...values }, auth.userId);
+        return redirect(`/account?sent=${reference}`);
+      } catch (error) {
+        logFailure("request_save_failed", error);
+        return show({ values, failure: NOT_SAVED }, 503);
+      }
+    }
+
+    return page("Business Account", accountBody(account, await listRequests(env.DB, auth.userId), url.searchParams.get("sent")));
+  } catch (error) {
+    logFailure("account_failed", error);
+    return page("Account Unavailable", `<section class="intro dark"><div class="wrap"><h1>We could not open your account</h1><p>Try again shortly, or email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a>.</p></div></section>`, 503);
+  }
+}
+
+async function route(request, env, authenticateRequest) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === "/api/health") return json({ ok: true, template: config.template, version: config.version });
@@ -88,7 +178,15 @@ async function route(request, env) {
   if (path !== "/" && path.endsWith("/") && PUBLIC_PATHS.includes(path.slice(0, -1))) {
     return new Response(null, { status: 308, headers: { ...SECURITY, location: path.slice(0, -1) + url.search } });
   }
-  if (FORMS[path] && request.method === "POST") return submit(request, env, url);
+  if (ACCOUNT_PATHS.includes(path)) {
+    const methods = path.startsWith("/sign-") || path === "/account" ? ["GET", "HEAD"] : ["GET", "HEAD", "POST"];
+    if (!methods.includes(request.method)) return text("Method not allowed", "text/plain", 405, { allow: methods.join(", ") });
+    const auth = await authenticateRequest(request, env, config.public.domain);
+    const response = auth.state === "redirect" ? new Response(null, { status: 307, headers: { "cache-control": "no-store" } }) : await accountRoute(request, env, url, auth);
+    auth.headers?.forEach((value, name) => response.headers.append(name, value));
+    return response;
+  }
+  if (FORMS[path] && request.method === "POST") return submitBuyback(request, env, url);
 
   const known = PAGES[path] || FORMS[path] || ["/received", "/robots.txt", "/sitemap.xml"].includes(path);
   if (known && request.method !== "GET" && request.method !== "HEAD") {
@@ -116,9 +214,11 @@ async function route(request, env) {
   return message(path, "Page not found", '<p><a href="/">Go to the home page</a> or <a href="/quote">request a quote</a>.</p>', 404);
 }
 
-export default {
+export const createWorker = (authenticateRequest) => ({
   async fetch(request, env) {
-    const response = await route(request, env);
+    const response = await route(request, env, authenticateRequest);
     return request.method === "HEAD" ? new Response(null, response) : response;
   },
-};
+});
+
+export default createWorker(authenticate);

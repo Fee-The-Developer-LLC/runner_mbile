@@ -39,6 +39,7 @@ nav a:hover { text-decoration:underline; }
 .button { display:inline-block; font:600 .95rem/1.4 "Instrument Sans", system-ui, sans-serif; padding:.75rem 1.5rem; border:1px solid transparent; border-radius:.5rem; background:var(--primary); color:#fff; text-decoration:none; cursor:pointer; }
 .button:hover { background:var(--primary-hover); }
 .secondary { background:var(--charcoal-surface); border-color:var(--control); }
+.header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1.25rem; font-size:.92rem; font-weight:600; }
 section { padding-block:clamp(2.75rem, 6vw, 5rem); background:var(--bg); }
 .tint { --bg:var(--tint); border-block:1px solid var(--line); }
 .tint-2 { --bg:var(--tint-2); border-block:1px solid var(--line); }
@@ -78,6 +79,10 @@ input, select, textarea { width:100%; font:inherit; color:var(--fg); background:
 .error, .alert { color:var(--error); }
 .alert { border:1px solid var(--error); border-radius:.5rem; padding:.75rem 1rem; }
 .trap { position:absolute; left:-999px; }
+.account-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+.requests { list-style:none; padding:0; }
+.requests li { max-width:none; border:1px solid var(--line); border-radius:.75rem; padding:1.25rem 1.5rem; margin-bottom:1rem; }
+.requests pre { font:inherit; white-space:pre-wrap; margin:0; }
 .site-footer { border-top:1px solid var(--line); padding-block:3rem; }
 .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:2rem; }
 .footer-grid img { width:7rem; margin-bottom:1rem; }
@@ -90,3 +95,4 @@ input, select, textarea { width:100%; font:inherit; color:var(--fg); background:
   .footer-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .footer-grid > :first-child { grid-column:1 / -1; }
 }
+.cl-rootBox :is(h1, p) { max-width:none; }

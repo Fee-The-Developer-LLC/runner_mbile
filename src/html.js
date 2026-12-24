@@ -29,6 +29,7 @@ const FOOTER = {
   ],
   Company: [
     ["/services", "Services"],
+    ["/sign-up", "Open a business account"],
     ["/contact", "Contact"],
     ["/privacy", "Privacy"],
   ],
@@ -39,7 +40,7 @@ const link = (current) => ([href, label]) => {
   return `<li><a href="${href}"${active ? ' aria-current="page"' : ""}>${esc(label)}</a></li>`;
 };
 
-export function layout(config, { path, title, description, body, noindex = false }) {
+export function layout(config, { path, title, description, body, noindex = false, clerk = null }) {
   const site = config.public;
   const hide = noindex || !config.launch.indexable;
   const fullTitle = path === "/" ? `${site.brand} | ${title}` : `${title} | ${site.brand}`;
@@ -75,7 +76,7 @@ ${hide ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href=
 <header class="site-header"><div class="wrap bar">
 <a class="logo" href="/"><img src="/img/logo.webp" alt="${esc(site.brand)}" width="360" height="${LOGO_HEIGHT}"></a>
 <nav aria-label="Main"><ul>${NAV.map(link(path)).join("")}</ul></nav>
-<a class="button" href="/quote">Request a Quote</a>
+<div class="header-actions"><a href="/account">Business account</a><a class="button" href="/quote">Request a Quote</a></div>
 </div></header>
 <main id="main" tabindex="-1">${body}</main>
 <footer class="site-footer"><div class="wrap footer-grid">
@@ -84,6 +85,9 @@ ${hide ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href=
 <p><a href="tel:${esc(site.contactPhone)}">${esc(site.contactPhoneDisplay)}</a><br><a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></p></div>
 ${Object.entries(FOOTER).map(([heading, links]) => `<nav aria-label="${esc(heading)}"><h2>${esc(heading)}</h2><ul>${links.map(link(path)).join("")}</ul></nav>`).join("")}
 </div></footer>
+${clerk ? `<script defer crossorigin="anonymous" src="https://${clerk.host}/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="${esc(clerk.publishableKey)}" src="https://${clerk.host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
+<script defer src="/account.js"></script>` : ""}
 </body>
 </html>`;
 }

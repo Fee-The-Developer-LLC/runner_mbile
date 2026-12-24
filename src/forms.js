@@ -7,6 +7,16 @@ const contactFields = [
   { name: "phone", label: "Phone", type: "tel", max: 40, autocomplete: "tel" },
 ];
 
+export const PROFILE_FORM = {
+  title: "Company Details",
+  lead: "We use these details on every quote you request.",
+  submit: "Save company details",
+  fields: [
+    ...contactFields,
+    { name: "buyer_type", label: "Type of organization", required: true, options: ["Business", "School", "Fleet", "Public agency", "Reseller"] },
+  ],
+};
+
 export const FORMS = {
   "/quote": {
     kind: "quote",
@@ -15,8 +25,6 @@ export const FORMS = {
     lead: "Send your device list. We will review it and reply with a quote or questions.",
     submit: "Send quote request",
     fields: [
-      ...contactFields,
-      { name: "buyer_type", label: "Buying for", required: true, options: ["Business", "School", "Fleet", "Public agency", "Reseller"] },
       { name: "devices", label: "Device models", hint: "One per line, with specs and accessories.", type: "textarea", required: true, max: 4000 },
       { name: "quantity", label: "Total quantity", type: "number", required: true },
       { name: "condition", label: "Condition", required: true, options: ["New", "Pre-owned", "Open to either"] },
@@ -75,10 +83,10 @@ function control(f, value, error) {
   return `<input ${attrs} type="${f.type || "text"}" value="${esc(value)}"${f.max ? ` maxlength="${f.max}"` : ""}${f.type === "number" ? ' min="1" max="999999"' : ""}${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ""}>`;
 }
 
-export function renderForm(path, form, { values = {}, errors = {}, failure = "" } = {}) {
+export function renderForm(path, form, { values = {}, errors = {}, failure = "", before = "" } = {}) {
   const alert = failure || (Object.keys(errors).length ? "Check the highlighted fields and send again." : "");
   return `<section class="intro dark"><div class="wrap"><h1>${esc(form.title)}</h1><p class="lead">${esc(form.lead)}</p></div></section>
-<section><div class="wrap narrow">
+<section><div class="wrap narrow">${before}
 ${alert ? `<p class="alert" role="alert">${esc(alert)}</p>` : ""}
 <form method="post" action="${path}">
 ${form.fields.map((f) => `<div class="field"><label for="${f.name}">${esc(f.label)}${f.required ? "" : " (optional)"}</label>${f.hint ? `<p class="hint" id="${f.name}-hint">${esc(f.hint)}</p>` : ""}${control(f, values[f.name] ?? "", errors[f.name])}${errors[f.name] ? `<p class="error" id="${f.name}-error">${esc(errors[f.name])}</p>` : ""}</div>`).join("\n")}
