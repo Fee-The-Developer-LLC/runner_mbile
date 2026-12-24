@@ -62,7 +62,8 @@ const hero = (c) => `<section class="hero dark"><div class="wrap hero-grid"><div
 // Each fact appears only when its claim or term is approved in site.config.json.
 const proof = (c) => {
   const items = [
-    c.terms.minimumOrder && [c.terms.minimumOrder, "Minimum order"],
+    ...c.terms.highlights,
+    c.claims.certifiedPreOwned && ["Certified pre-owned", "Available alongside new devices"],
     c.claims.provenanceChecked && ["Provenance", "Checked before we quote"],
     c.claims.grades && [c.claims.grades, "Condition grades"],
     c.claims.dataWiping && ["Data wiping", "On buyback devices"],
@@ -74,22 +75,13 @@ const faq = (c) => `<div class="faq">
 <details open><summary>Who does ${esc(c.public.brand)} supply?</summary><p>Businesses, schools, fleets, public agencies and resellers. We do not sell to individual retail buyers.</p></details>
 <details><summary>Do I need an account to get a quote?</summary><p>Yes. <a href="/sign-up">Open a business account</a>, add your company details, then send your device list. Your requests stay in your account.</p></details>
 <details><summary>How long is a quote good for?</summary><p>${c.quotes.validHours} hours from the time we send it. After that, ask us for a new one.</p></details>
+<details><summary>What are your order terms?</summary><p>${c.orders.minimumUnits}-unit minimum, wire transfer before shipping, and a 45-day warranty from the ship date. <a href="/terms">Read all terms</a>.</p></details>
 <details><summary>What should I include in a quote request?</summary><p>Device models, quantity, new or pre-owned, and the date you need them.</p></details>
 <details><summary>How does buyback start?</summary><p>Send the models, count, condition and location of the devices. <a href="/buyback">See what to prepare</a>.</p></details>
 </div>`;
 
 const facts = (rows) =>
   `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
-
-const TERM_LABELS = {
-  quoteTurnaround: "Quote turnaround",
-  minimumOrder: "Minimum order",
-  payment: "Payment",
-  shipping: "Shipping",
-  warranty: "Warranty",
-  returns: "Returns",
-  buybackPayment: "Buyback payment",
-};
 
 export function buildPages(c) {
   const site = c.public;
@@ -137,6 +129,7 @@ export function buildPages(c) {
   add("/buyback", "Device Buyback", "Bulk buyback for organizations retiring phones, tablets and computers.",
     intro("Retiring devices?", "Ask about bulk buyback for phones, tablets and computers your organization no longer needs.", button("/buyback/request", "Request a buyback offer")) +
       section("What to send", "<ul><li>Brand and model of each device type</li><li>How many of each</li><li>Condition, including damaged or non-working units</li><li>City and state where they are located</li></ul>") +
+      section("How buyback offers work", facts(Object.entries(c.terms.groups.Buyback)), "tint-2") +
       section("Before devices leave your hands", `<ul><li>Back up anything you need to keep.</li><li>Sign out of accounts and turn off activation locks.</li><li>Release devices from your management system.</li><li>Tell us about any data-handling requirements in your request.</li></ul>${c.claims.dataWiping ? "<p>Buyback devices are wiped before resale.</p>" : ""}`));
 
   const p = c.procurement;
@@ -150,11 +143,11 @@ export function buildPages(c) {
       section("NAICS codes", facts(p.naics.map((n) => [n.code + (n.primary ? " (primary)" : ""), n.title]))) +
       section("What to send", "<ul><li>Requirement or solicitation number</li><li>Specification and quantity</li><li>Delivery location and date</li><li>Response deadline</li></ul>"));
 
-  const published = [["Quote validity", `${c.quotes.validHours} hours from the time we send it`]].concat(Object.entries(TERM_LABELS).filter(([k]) => c.terms[k]).map(([k, label]) => [label, c.terms[k]]));
-  add("/terms", "Quote and Order Terms", "Terms for quotes, orders and buyback.",
+  add("/terms", "Quote and Order Terms", "Minimum order, payment, shipping, warranty, returns and buyback terms.",
     intro("Quote and order terms", "What to expect before you commit to an order.") +
-      section("Quotes", "<p>Sending a request does not place an order or reserve stock. Nothing is ordered until you approve a written quote.</p>") +
-      section("Standard terms", `${facts(published)}${published.length > 1 ? "" : `<p>Ask about payment, shipping, warranty and returns before you approve a quote.</p>${button("/contact", "Contact us")}`}`));
+      section("Quotes", `<p>Each quote and its price are good for ${c.quotes.validHours} hours from the time we send it. Sending a request does not place an order. Nothing is ordered until you approve a written quote.</p>`) +
+      Object.entries(c.terms.groups).map(([heading, rows], i) => section(heading, facts(Object.entries(rows)), i % 2 ? "" : "tint-2")).join("") +
+      section("Questions", `<p>Ask us before you approve a quote.</p>${button("/contact", "Contact us")}`));
 
   add("/contact", "Contact", `Call or email ${site.brand}.`,
     intro("Contact", "For pricing, the quote form gets us the details we need.") +

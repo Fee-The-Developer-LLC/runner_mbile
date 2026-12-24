@@ -21,30 +21,86 @@
     "indexable": false
   },
   "claims": {
-    "certifiedPreOwned": false,
+    "certifiedPreOwned": true,
     "provenanceChecked": false,
-    "dataWiping": false,
-    "grades": null
+    "dataWiping": true,
+    "grades": "A+, A, A-"
   },
   "terms": {
-    "quoteTurnaround": null,
-    "minimumOrder": null,
-    "payment": null,
-    "shipping": null,
-    "warranty": null,
-    "returns": null,
-    "buybackPayment": null
+    "highlights": [
+      [
+        "10 units",
+        "Minimum order. Mix models and grades."
+      ],
+      [
+        "4 business hours",
+        "Typical time to get a quote"
+      ],
+      [
+        "45 days",
+        "Warranty from the ship date"
+      ]
+    ],
+    "groups": {
+      "Buying": {
+        "Minimum order": "10 units. You can mix models and grades.",
+        "Quote time": "About 4 business hours for most requests.",
+        "Stock": "A quote does not reserve stock. Availability can change until we confirm your order.",
+        "Payment": "Wire transfer, due before your order ships. Your bank's wire fees are yours to cover. For other arrangements, contact us before you order.",
+        "Wire safety": "We never change wire instructions by email. If you get a message that says we did, call us before you pay.",
+        "Purchase orders": "Send your PO with your order and we will reference it on the invoice.",
+        "Tax exemption": "Send your resale or exemption certificate before your order ships.",
+        "Changes and cancellations": "Contact us to change or cancel a confirmed order. If stock sells out after you pay, we refund you within 3 to 5 business days."
+      },
+      "Shipping": {
+        "Handling time": "Orders usually ship 1 to 3 business days after approval and payment. Ship dates are estimates.",
+        "Carrier": "FedEx, with tracking. Ask about overnight shipping, local pickup or staged deliveries when you request a quote.",
+        "Cost": "Quoted for each order, based on quantity, destination and speed.",
+        "Damaged or missing units": "Tell us within 3 business days of delivery. Keep the packaging and your invoice."
+      },
+      "Warranty and returns": {
+        "Warranty": "45 days from the ship date on every device and grade. New devices also carry the manufacturer's warranty.",
+        "Battery": "Pre-owned devices have battery health of 80% or higher.",
+        "Not covered": "Physical or liquid damage after delivery, cosmetic wear that fits the grade, and devices opened, repaired or altered by anyone else.",
+        "How to claim": "Contact us within the 45 days with your order number and the ZIP code it shipped to.",
+        "Returns": "Get our approval before you send anything back. Restocking fees and return shipping are decided case by case and confirmed when we approve the return.",
+        "Refunds": "Within 7 to 10 business days after we receive and inspect an approved return."
+      },
+      "Condition grades": {
+        "New": "As the manufacturer ships it.",
+        "A+": "Looks like new, with no visible marks.",
+        "A": "Excellent, with minor marks that are hard to notice.",
+        "A-": "Light cosmetic marks. Grades describe looks, not function."
+      },
+      "Buyback": {
+        "Minimum": "10 devices.",
+        "Offer time": "Within 4 business hours of getting your full device list.",
+        "How offers work": "Offers are based on the models, quantities and condition you report. The final amount can change if inspection finds a difference.",
+        "Payment": "Cash or trade credit, after inspection. We confirm timing before you accept.",
+        "Before you ship": "Remove device management and activation locks, and confirm shipping arrangements with us."
+      }
+    }
   },
   "procurement": {
     "entityType": "Texas for-profit corporation",
     "sosFile": "6000060271",
     "naics": [
-      { "code": "423690", "title": "Other Electronic Parts and Equipment Merchant Wholesalers", "primary": true },
-      { "code": "423430", "title": "Computer and Computer Peripheral Equipment and Software Merchant Wholesalers" }
+      {
+        "code": "423690",
+        "title": "Other Electronic Parts and Equipment Merchant Wholesalers",
+        "primary": true
+      },
+      {
+        "code": "423430",
+        "title": "Computer and Computer Peripheral Equipment and Software Merchant Wholesalers"
+      }
     ],
     "uei": null,
     "cage": null,
     "registrations": []
   },
-  "integrations": []
+  "integrations": [],
+  "orders": {
+    "minimumUnits": 10
+  }
 }

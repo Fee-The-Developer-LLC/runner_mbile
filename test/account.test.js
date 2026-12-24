@@ -26,6 +26,7 @@ test("a business sets up its company, requests a quote and sees it", async () =>
   for (const path of ["/account", "/quote"]) assert.equal((await get(path, { DB })).headers.get("location"), "/account/setup");
   assert.equal((await post("/account/setup", { ...profile, buyer_type: "Person" }, { DB })).status, 422);
   assert.equal((await post("/account/setup", profile, { DB })).headers.get("location"), "/account");
+  assert.equal((await post("/quote", { ...quote, quantity: "9" }, { DB })).status, 422, "below the 10-unit minimum");
   assert.equal((await post("/quote", { ...quote, needed_by: "2026-02-31" }, { DB })).status, 422);
   const sent = await post("/quote", quote, { DB });
   assert.equal(sent.status, 303);

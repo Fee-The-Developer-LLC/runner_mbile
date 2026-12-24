@@ -35,16 +35,16 @@ test("every internal link resolves", async () => {
 
 test("unconfirmed claims stay off the site", async () => {
   for (const path of PUBLIC_PATHS) {
-    assert.doesNotMatch(await (await get(path)).text(), /certified pre-owned|provenance|wip(ed|ing)|\bgraded\b|condition grade|NIST|veteran|VOSB|SAM\.gov/i, path);
+    assert.doesNotMatch(await (await get(path)).text(), /provenance|phonecheck|ADISA|IEEE|MSRP|35-point|NIST|certified (data|wip)|certificate of|veteran|VOSB|SAM\.gov/i, path);
   }
 });
 
 test("approved claims and terms appear once switched on", () => {
   const c = structuredClone(config);
-  c.claims.certifiedPreOwned = true;
-  c.terms.quoteTurnaround = "TEST VALUE";
+  c.claims.provenanceChecked = true;
+  c.terms.groups.Buying["Minimum order"] = "TEST VALUE";
   const pages = buildPages(c);
-  assert.match(pages["/"].body, /certified pre-owned/);
+  assert.match(pages["/"].body, /provenance/i);
   assert.match(pages["/terms"].body, /TEST VALUE/);
   assert.match(pages["/terms"].body, /48 hours from the time we send it/);
 });
@@ -96,4 +96,14 @@ test("routing: 404, 405, trailing slash, HEAD and robots", async () => {
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
   assert.match(await (await get("/robots.txt")).text(), /Disallow: \//);
+});
+
+test("confirmed claims show, and each can be switched off", () => {
+  const on = buildPages(config);
+  assert.match(on["/"].body, /certified pre-owned/);
+  assert.match(on["/buyback"].body, /wiped before resale/);
+  const c = structuredClone(config);
+  c.claims.certifiedPreOwned = false;
+  c.claims.dataWiping = false;
+  for (const page of Object.values(buildPages(c))) assert.doesNotMatch(page.body + page.description, /certified pre-owned|wip(ed|ing)/i, page.path);
 });

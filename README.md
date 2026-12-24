@@ -40,7 +40,8 @@ Clerk owns sign-up, passwords and sessions. `src/auth.js` verifies the session o
 - `launch.indexable`: `false` sends noindex and blocks crawlers. Set to `true` only when copy is approved.
 - `claims`: each wording stays off the site until the process behind it is confirmed.
 - `claims.grades`: grade scale text, for example the tiers you approve.
-- `terms`: a `null` term is not shown. Fill in approved values to publish them on `/terms`.
+- `terms`: `groups` is the `/terms` page; `highlights` are the short facts on the home page. Keep the two in step.
+- `orders.minimumUnits`: smallest quantity the quote and buyback forms accept. Update the wording in `terms` with it.
 - `procurement`: add UEI, CAGE and `registrations` (`{ "name", "value" }`) only once issued.
 
 ## Layout

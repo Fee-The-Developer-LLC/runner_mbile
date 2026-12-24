@@ -72,7 +72,7 @@ test("bad amounts and unknown statuses are rejected", async () => {
 
 test("buyback requests show in admin without a quote form", async () => {
   const { sqlite, env, staff } = await setup();
-  await site().post("/buyback/request", { organization: "Org", contact_name: "B", email: "b@example.test", devices: "x", quantity: "5", condition: "Mixed", location: "Dallas, TX" }, env);
+  await site().post("/buyback/request", { organization: "Org", contact_name: "B", email: "b@example.test", devices: "x", quantity: "15", condition: "Mixed", location: "Dallas, TX" }, env);
   const { reference } = sqlite.prepare("SELECT reference FROM requests WHERE kind = 'buyback'").get();
   assert.match(await (await staff.get("/admin", env)).text(), new RegExp(reference));
   assert.doesNotMatch(await (await staff.get(`/admin/requests/${reference}`, env)).text(), /Approve and send/);

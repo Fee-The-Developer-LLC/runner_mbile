@@ -108,3 +108,4 @@ th, td { text-align:left; padding:.7rem 1rem .7rem 0; border-bottom:1px solid va
   .footer-grid > :first-child { grid-column:1 / -1; }
 }
 .cl-rootBox :is(h1, p) { max-width:none; }
+@media (max-width:40rem) { .facts > div { grid-template-columns:1fr; gap:.1rem; } }

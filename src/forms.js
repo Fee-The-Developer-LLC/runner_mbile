@@ -1,3 +1,4 @@
+import config from "../site.config.json" with { type: "json" };
 import { esc } from "./html.js";
 
 const contactFields = [
@@ -26,7 +27,7 @@ export const FORMS = {
     submit: "Send quote request",
     fields: [
       { name: "devices", label: "Device models", hint: "One per line, with specs and accessories.", type: "textarea", required: true, max: 4000 },
-      { name: "quantity", label: "Total quantity", type: "number", required: true },
+      { name: "quantity", label: "Total quantity", type: "number", required: true, min: config.orders.minimumUnits, hint: `Minimum ${config.orders.minimumUnits}.` },
       { name: "condition", label: "Condition", required: true, options: ["New", "Pre-owned", "Open to either"] },
       { name: "needed_by", label: "Needed by", type: "date" },
     ],
@@ -40,7 +41,7 @@ export const FORMS = {
     fields: [
       ...contactFields,
       { name: "devices", label: "Device models", hint: "One per line, with the count of each.", type: "textarea", required: true, max: 4000 },
-      { name: "quantity", label: "Total devices", type: "number", required: true },
+      { name: "quantity", label: "Total devices", type: "number", required: true, min: config.orders.minimumUnits, hint: `Minimum ${config.orders.minimumUnits}.` },
       { name: "condition", label: "Overall condition", required: true, options: ["Working", "Mixed", "Damaged or not working"] },
       { name: "location", label: "City and state", required: true, max: 160 },
       { name: "notes", label: "Data-handling or pickup requirements", type: "textarea", max: 2000 },
@@ -65,7 +66,7 @@ export function validate(form, input) {
     } else if (f.max && v.length > f.max) errors[f.name] = `Use ${f.max} characters or fewer.`;
     else if (f.options && !f.options.includes(v)) errors[f.name] = "Choose one of the options.";
     else if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = "Enter a valid email address.";
-    else if (f.type === "number" && (!/^\d{1,6}$/.test(v) || Number(v) < 1)) errors[f.name] = "Enter a whole number from 1 to 999999.";
+    else if (f.type === "number" && (!/^\d{1,6}$/.test(v) || Number(v) < f.min)) errors[f.name] = `Enter a whole number, ${f.min} or more.`;
     else if (f.type === "money" && (!/^\$?(\d{1,8}|\d{1,3}(,\d{3}){1,2})(\.\d{1,2})?$/.test(v) || !/[1-9]/.test(v))) errors[f.name] = "Enter an amount such as 1250.00.";
     else if (f.type === "date" && !isRealDate(v)) errors[f.name] = "Enter a valid date.";
     // IMEIs are 15 digits. Company policy: never store them in plain text.
@@ -81,7 +82,7 @@ function control(f, value, error) {
     return `<select ${attrs}><option value="">Choose one</option>${f.options.map((o) => `<option${o === value ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   }
   if (f.type === "textarea") return `<textarea ${attrs} rows="5" maxlength="${f.max}">${esc(value)}</textarea>`;
-  return `<input ${attrs} type="${f.type === "money" ? "text" : f.type || "text"}"${f.type === "money" ? ' inputmode="decimal"' : ""} value="${esc(value)}"${f.max ? ` maxlength="${f.max}"` : ""}${f.type === "number" ? ' min="1" max="999999"' : ""}${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ""}>`;
+  return `<input ${attrs} type="${f.type === "money" ? "text" : f.type || "text"}"${f.type === "money" ? ' inputmode="decimal"' : ""} value="${esc(value)}"${f.max ? ` maxlength="${f.max}"` : ""}${f.type === "number" ? ` min="${f.min}" max="999999"` : ""}${f.autocomplete ? ` autocomplete="${f.autocomplete}"` : ""}>`;
 }
 
 export function renderForm(path, form, { values = {}, errors = {}, failure = "", before = "", bare = false, hidden = {} } = {}) {
