@@ -1,0 +1,27 @@
+{
+  "template": "local-service",
+  "version": "0.1.0",
+  "public": {
+    "brand": "FTD Local Service Starter",
+    "tagline": "Local business site: services, quote or booking request, hours, and Google Business Profile links.",
+    "domain": "",
+    "contactEmail": "",
+    "services": [
+      "Services",
+      "Request a quote",
+      "Hours and area",
+      "Reviews"
+    ],
+    "sections": [
+      "Hero",
+      "Services",
+      "Quote",
+      "Area and hours",
+      "Reviews",
+      "Contact"
+    ]
+  },
+  "integrations": [
+    "google-business-profile"
+  ]
+}

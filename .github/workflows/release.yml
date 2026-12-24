@@ -1,0 +1,25 @@
+name: Release zip
+# Tag vX.Y.Z to publish a pre-wired zip as a GitHub Release asset.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Build zip
+        run: |
+          mkdir -p dist
+          NAME="ftd-template-local-service-${GITHUB_REF_NAME}"
+          git archive --format=zip --prefix="${NAME}/" -o "dist/${NAME}.zip" HEAD
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.zip --title "${GITHUB_REF_NAME}" --generate-notes

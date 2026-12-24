@@ -1,0 +1,15 @@
+{
+  "name": "ftd-template-local-service",
+  "title": "FTD Local Service Starter",
+  "version": "0.1.0",
+  "audience": "food trucks, detailers, trades, mobile services",
+  "integrations": [
+    "google-business-profile"
+  ],
+  "envVars": [
+    "QUOTE_NOTIFY_EMAIL",
+    "GOOGLE_BUSINESS_PROFILE_URL"
+  ],
+  "owner": "Fee The Developer LLC",
+  "status": "scaffold-v0.1"
+}
